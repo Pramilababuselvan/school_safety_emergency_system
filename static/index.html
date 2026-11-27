@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI School Safety & Real-Time Emergency Alert System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --safe-color: #10b981;
+      --safe-bg: rgba(16, 185, 129, 0.12);
+      --alert-color: #f59e0b;
+      --alert-bg: rgba(245, 158, 11, 0.15);
+      --emergency-color: #ef4444;
+      --emergency-bg: rgba(239, 68, 68, 0.18);
+      --accent: #3b82f6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      font-size: 2rem;
+      background: #1e293b;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+    }
+    .brand h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; }
+    .brand p { font-size: 0.85rem; color: var(--text-muted); }
+    .header-badges { display: flex; gap: 12px; align-items: center; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+    }
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--safe-color);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0.4; transform: scale(0.9); }
+    }
+
+    /* Grid Layouts */
+    .grid-hero {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 992px) {
+      .grid-hero { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      position: relative;
+    }
+
+    /* System Status Hero Card */
+    .status-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.3s ease;
+      overflow: hidden;
+    }
+    .status-card.status-safe {
+      border-color: var(--safe-color);
+      background: linear-gradient(145deg, #111827 0%, rgba(16, 185, 129, 0.08) 100%);
+    }
+    .status-card.status-alert {
+      border-color: var(--alert-color);
+      background: linear-gradient(145deg, #111827 0%, rgba(245, 158, 11, 0.12) 100%);
+      animation: alertBorderPulse 2s infinite;
+    }
+    .status-card.status-emergency {
+      border-color: var(--emergency-color);
+      background: linear-gradient(145deg, #111827 0%, rgba(239, 68, 68, 0.20) 100%);
+      animation: emergencyPulse 1.2s infinite;
+    }
+    @keyframes alertBorderPulse {
+      0%, 100% { border-color: var(--alert-color); }
+      50% { border-color: rgba(245, 158, 11, 0.3); }
+    }
+    @keyframes emergencyPulse {
+      0%, 100% { border-color: var(--emergency-color); box-shadow: 0 0 25px rgba(239, 68, 68, 0.3); }
+      50% { border-color: #f87171; box-shadow: 0 0 40px rgba(239, 68, 68, 0.6); }
+    }
+
+    .status-header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .status-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; }
+    .status-code-pill {
+      font-family: 'JetBrains Mono', monospace;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .status-main { display: flex; align-items: center; gap: 20px; margin: 10px 0; }
+    .status-icon { font-size: 3.5rem; line-height: 1; }
+    .status-text h2 { font-size: 2rem; font-weight: 800; }
+    .status-text p { font-size: 0.95rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* Auto-clear status bar */
+    .clear-buffer-container {
+      margin-top: 16px;
+      padding: 12px;
+      background: #1e293b;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+    }
+    .clear-buffer-info { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 6px; }
+    .buffer-segments { display: flex; gap: 6px; }
+    .buffer-segment {
+      flex: 1; height: 8px; border-radius: 4px;
+      background: #334155;
+      transition: background 0.3s ease;
+    }
+    .buffer-segment.filled { background: var(--safe-color); }
+
+    /* Protocol & Alert Banner */
+    .protocol-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; }
+    .protocol-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.88rem; }
+    .protocol-item {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #1e293b;
+      border-left: 3px solid var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+    }
+    .protocol-item.crit { border-left-color: var(--emergency-color); background: rgba(239,68,68,0.1); color: #fca5a5; }
+    .protocol-item.warn { border-left-color: var(--alert-color); background: rgba(245,158,11,0.1); color: #fde68a; }
+
+    /* Telemetry Sensor Cards */
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .sensor-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: transform 0.2s;
+    }
+    .sensor-card:hover { transform: translateY(-2px); }
+    .sensor-label { font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+    .sensor-val { font-size: 1.8rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; margin: 8px 0; }
+    .sensor-unit { font-size: 0.9rem; font-weight: 400; color: var(--text-muted); }
+    .sensor-progress-bg { width: 100%; height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; margin-top: 6px; }
+    .sensor-progress-fill { height: 100%; width: 20%; background: var(--safe-color); transition: width 0.4s ease, background 0.4s ease; }
+
+    /* Chart row */
+    .grid-charts {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 992px) {
+      .grid-charts { grid-template-columns: 1fr; }
+    }
+    .chart-container { height: 260px; position: relative; }
+
+    /* Controls Panel */
+    .controls-card { margin-bottom: 24px; }
+    .controls-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--card-border);
+      cursor: pointer;
+      background: #1e293b;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #334155; }
+    .btn-active { background: var(--accent); border-color: var(--accent); color: white; }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); border-color: var(--emergency-color); color: #fca5a5; }
+    .btn-danger:hover { background: var(--emergency-color); color: white; }
+
+    /* Manual Sliders section */
+    .manual-sliders-grid {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--card-border);
+    }
+    .manual-sliders-grid.active { display: grid; }
+    .slider-item { display: flex; flex-direction: column; gap: 6px; }
+    .slider-label-row { display: flex; justify-content: space-between; font-size: 0.8rem; }
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Alert History Table */
+    .history-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .table-container { overflow-x: auto; max-height: 380px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left; }
+    th {
+      padding: 10px 14px;
+      background: #1e293b;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.5px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--card-border); }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .pill-safe { background: var(--safe-bg); color: var(--safe-color); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .pill-alert { background: var(--alert-bg); color: var(--alert-color); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .pill-emerg { background: var(--emergency-bg); color: var(--emergency-color); border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    /* Academic note footer */
+    .academic-note {
+      margin-top: 30px;
+      padding: 16px;
+      background: rgba(30, 41, 59, 0.6);
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <h1>AI-Based School Safety & Real-Time Alert System</h1>
+          <p>Multiclass Logistic Regression Classifier (0: Safe | 1: Normal Alert | 2: High-Priority Emergency)</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <a href="/problem-design" class="btn" style="background: rgba(99, 102, 241, 0.2); border-color: rgba(99, 102, 241, 0.5); color: #c7d2fe; text-decoration: none;">📄 AI Problem Design Spec</a>
+        <div class="badge">
+          <span class="pulse-dot" id="systemPulse"></span>
+          <span id="systemStatusPill">MONITORING ACTIVE</span>
+        </div>
+        <button class="btn" id="audioToggleBtn" onclick="toggleAudioAlarm()">🔔 Sound: OFF</button>
+      </div>
+    </header>
+
+    <!-- Hero Section: System State & Emergency SOP -->
+    <div class="grid-hero">
+      <!-- Status Card -->
+      <div class="card status-card status-safe" id="statusCard">
+        <div class="status-header-top">
+          <span class="status-title">Campus Safety State</span>
+          <span class="status-code-pill" id="statusCodePill" style="background: var(--safe-bg); color: var(--safe-color);">CLASS 0: SAFE</span>
+        </div>
+        <div class="status-main">
+          <div class="status-icon" id="statusIcon">🟢</div>
+          <div class="status-text">
+            <h2 id="statusHeading">CAMPUS SAFE</h2>
+            <p id="statusSubtext">All physical and optical sensors are within normal educational tolerances.</p>
+          </div>
+        </div>
+
+        <!-- Automatic Clear Hysteresis Progress -->
+        <div class="clear-buffer-container">
+          <div class="clear-buffer-info">
+            <span id="clearBufferLabel">Auto-Clear Verification Hysteresis:</span>
+            <span id="clearBufferCount">3 / 3 Safe Cycles Required</span>
+          </div>
+          <div class="buffer-segments">
+            <div class="buffer-segment filled" id="bufSeg1"></div>
+            <div class="buffer-segment filled" id="bufSeg2"></div>
+            <div class="buffer-segment filled" id="bufSeg3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Protocols & Emergency Banner -->
+      <div class="card protocol-card">
+        <h3>
+          <span>Active Incident Checklist & SOP</span>
+          <span id="activeAlertBadge" style="font-size:0.75rem; color:var(--text-muted);">No Active Alarm</span>
+        </h3>
+        <ul class="protocol-list" id="protocolList">
+          <li class="protocol-item">Routine automated telemetry polling active (1 Hz).</li>
+          <li class="protocol-item">School perimeter, labs, cafeteria, and corridors secure.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Live Telemetry Sensor Cards -->
+    <div class="sensor-grid">
+      <!-- 1: Temperature -->
+      <div class="sensor-card">
+        <span class="sensor-label">🌡️ Temperature</span>
+        <div class="sensor-val"><span id="valTemp">22.0</span> <span class="sensor-unit">°C</span></div>
+        <div class="sensor-progress-bg"><div class="sensor-progress-fill" id="barTemp" style="width: 25%;"></div></div>
+      </div>
+
+      <!-- 2: Smoke Density -->
+      <div class="sensor-card">
+        <span class="sensor-label">💨 Smoke Density</span>
+        <div class="sensor-val"><span id="valSmoke">4.0</span> <span class="sensor-unit">ppm</span></div>
+        <div class="sensor-progress-bg"><div class="sensor-progress-fill" id="barSmoke" style="width: 5%;"></div></div>
+      </div>
+
+      <!-- 3: Toxic CO / Gas -->
+      <div class="sensor-card">
+        <span class="sensor-label">⚠️ Toxic Gas / CO</span>
+        <div class="sensor-val"><span id="valGas">2.1</span> <span class="sensor-unit">ppm</span></div>
+        <div class="sensor-progress-bg"><div class="sensor-progress-fill" id="barGas" style="width: 4%;"></div></div>
+      </div>
+
+      <!-- 4: Sound / Noise -->
+      <div class="sensor-card">
+        <span class="sensor-label">🔊 Noise Level</span>
+        <div class="sensor-val"><span id="valSound">54.2</span> <span class="sensor-unit">dB</span></div>
+        <div class="sensor-progress-bg"><div class="sensor-progress-fill" id="barSound" style="width: 40%;"></div></div>
+      </div>
+
+      <!-- 5: Motion / Crowd Density -->
+      <div class="sensor-card">
+        <span class="sensor-label">👥 Crowd Density</span>
+        <div class="sensor-val"><span id="valCrowd">28.5</span> <span class="sensor-unit">%</span></div>
+        <div class="sensor-progress-bg"><div class="sensor-progress-fill" id="barCrowd" style="width: 28%;"></div></div>
+      </div>
+
+      <!-- 6: Optical CV Anomaly -->
+      <div class="sensor-card">
+        <span class="sensor-label">📹 Camera CV Anomaly</span>
+        <div class="sensor-val"><span id="valOptic">0.09</span> <span class="sensor-unit">/ 1.0</span></div>
+        <div class="sensor-progress-bg"><div class="sensor-progress-fill" id="barOptic" style="width: 9%;"></div></div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid-charts">
+      <!-- Real-time Sensor Timeline Chart -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:0.95rem; font-weight:700;">Live Sensor Telemetry Timeline (Last 30s)</h3>
+          <span style="font-size:0.75rem; color:var(--text-muted);">Real-time stream</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="timelineChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Softmax Probabilities Bar Chart -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:0.95rem; font-weight:700;">Multiclass Logistic Regression Output</h3>
+          <span style="font-size:0.75rem; color:var(--text-muted);">Softmax Probabilities</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="probChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simulation Controls & Manual Override -->
+    <div class="card controls-card">
+      <div class="controls-header">
+        <div>
+          <h3 style="font-size:1.05rem; font-weight:700;">Simulation & Incident Testing Controls</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
+            Trigger scripted incident drills or override raw sensor parameters to evaluate model decision boundaries.
+          </p>
+        </div>
+        <div class="btn-group">
+          <button class="btn" id="pauseBtn" onclick="togglePause()">⏸️ Pause</button>
+          <button class="btn" onclick="resetToSafe()">🔄 Reset to Safe</button>
+          <button class="btn" id="manualToggleBtn" onclick="toggleManualMode()">🎛️ Manual Override: OFF</button>
+        </div>
+      </div>
+
+      <!-- Preset Scenarios -->
+      <div class="btn-group">
+        <span style="font-size:0.85rem; font-weight:600; align-self:center; margin-right:4px;">Incident Presets:</span>
+        <button class="btn btn-active" id="btnPresetChemical" onclick="selectScenario('chemical_leak')">🧪 Lab Chemical Gas Leak</button>
+        <button class="btn" id="btnPresetSmoke" onclick="selectScenario('cafeteria_smoke')">🥪 Cafeteria Oven Smoke</button>
+        <button class="btn btn-danger" id="btnPresetFire" onclick="selectScenario('fire_emergency')">🚨 Structural Fire Emergency</button>
+        <button class="btn" id="btnPresetSafe" onclick="selectScenario('safe_day')">🏫 Peaceful Campus Day</button>
+      </div>
+
+      <!-- Manual Sliders (shown when Manual Override is toggled ON) -->
+      <div class="manual-sliders-grid" id="manualSliders">
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span>Temperature: <strong id="lblSliderTemp">22.0°C</strong></span>
+            <span style="color:var(--text-muted)">15 - 90°C</span>
+          </div>
+          <input type="range" id="sliderTemp" min="15" max="90" step="0.5" value="22" oninput="onManualSliderChange()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span>Smoke Density: <strong id="lblSliderSmoke">4.0 ppm</strong></span>
+            <span style="color:var(--text-muted)">0 - 150 ppm</span>
+          </div>
+          <input type="range" id="sliderSmoke" min="0" max="150" step="1" value="4" oninput="onManualSliderChange()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span>Toxic CO / Gas: <strong id="lblSliderGas">2.0 ppm</strong></span>
+            <span style="color:var(--text-muted)">0 - 100 ppm</span>
+          </div>
+          <input type="range" id="sliderGas" min="0" max="100" step="0.5" value="2" oninput="onManualSliderChange()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span>Noise Level: <strong id="lblSliderSound">55 dB</strong></span>
+            <span style="color:var(--text-muted)">35 - 120 dB</span>
+          </div>
+          <input type="range" id="sliderSound" min="35" max="120" step="1" value="55" oninput="onManualSliderChange()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span>Crowd Density: <strong id="lblSliderCrowd">30 %</strong></span>
+            <span style="color:var(--text-muted)">0 - 100 %</span>
+          </div>
+          <input type="range" id="sliderCrowd" min="0" max="100" step="1" value="30" oninput="onManualSliderChange()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span>Optical Anomaly: <strong id="lblSliderOptic">0.10</strong></span>
+            <span style="color:var(--text-muted)">0.0 - 1.0</span>
+          </div>
+          <input type="range" id="sliderOptic" min="0" max="1" step="0.01" value="0.10" oninput="onManualSliderChange()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert History Table -->
+    <div class="card history-card">
+      <h3>
+        <span>Incident Alert History & Resolution Audit Log</span>
+        <a href="/api/export-csv" class="btn" style="text-decoration:none; font-size:0.75rem;">📥 Export CSV Log</a>
+      </h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Alert ID</th>
+              <th>Status</th>
+              <th>Severity Level</th>
+              <th>Trigger Reason</th>
+              <th>Confidence</th>
+              <th>Trigger Time</th>
+              <th>Cleared Time</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr>
+              <td colspan="8" style="text-align:center; color:var(--text-muted); padding:20px;">
+                No emergency incidents logged yet. Monitoring stream active...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Academic Note -->
+    <div class="academic-note">
+      <strong>Academic & Engineering Note:</strong> This prototype demonstrates the application of <em>Multinomial Logistic Regression</em> for automated multi-sensor edge classification and hysteretic emergency lifecycle dispatch. In a mission-critical municipal school deployment, physical systems require certified fail-safe sensors (e.g. UL 217 / EN 54), fault-tolerant mesh communication protocols, dual-redundant power, hardware watchdog circuits, rigorous safety certification, and human supervisor verification before actuating building-wide alarms.
+    </div>
+  </div>
+
+  <script>
+    // State
+    let isPaused = false;
+    let isManualMode = false;
+    let soundEnabled = false;
+    let audioCtx = null;
+    let currentScenario = 'chemical_leak';
+
+    // Chart.js instances
+    let timelineChart = null;
+    let probChart = null;
+
+    // Web Audio alert synthesizer
+    function playAlertBeep(freq = 880, duration = 0.25) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        console.warn('Audio playback error', e);
+      }
+    }
+
+    function toggleAudioAlarm() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('audioToggleBtn');
+      btn.innerText = soundEnabled ? '🔔 Sound: ON' : '🔕 Sound: OFF';
+      btn.classList.toggle('btn-active', soundEnabled);
+      if (soundEnabled && !audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        playAlertBeep(520, 0.15);
+      }
+    }
+
+    // Initialize Charts
+    function initCharts() {
+      const ctxTimeline = document.getElementById('timelineChart').getContext('2d');
+      timelineChart = new Chart(ctxTimeline, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            { label: 'Temp (°C)', borderColor: '#ef4444', backgroundColor: 'transparent', data: [], tension: 0.3, borderWidth: 2 },
+            { label: 'Smoke (ppm)', borderColor: '#9ca3af', backgroundColor: 'transparent', data: [], tension: 0.3, borderWidth: 2 },
+            { label: 'Toxic Gas (ppm)', borderColor: '#f59e0b', backgroundColor: 'transparent', data: [], tension: 0.3, borderWidth: 2 },
+            { label: 'Noise (dB)', borderColor: '#3b82f6', backgroundColor: 'transparent', data: [], tension: 0.3, borderWidth: 2 },
+            { label: 'Optical (x100)', borderColor: '#8b5cf6', backgroundColor: 'transparent', data: [], tension: 0.3, borderWidth: 2 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            x: { ticks: { color: '#6b7280', maxTicksLimit: 8 }, grid: { color: '#1f2937' } },
+            y: { ticks: { color: '#6b7280' }, grid: { color: '#1f2937' }, min: 0 }
+          },
+          plugins: {
+            legend: { labels: { color: '#d1d5db', font: { size: 10 } } }
+          }
+        }
+      });
+
+      const ctxProb = document.getElementById('probChart').getContext('2d');
+      probChart = new Chart(ctxProb, {
+        type: 'bar',
+        data: {
+          labels: ['0: Safe', '1: Normal Alert', '2: Emergency'],
+          datasets: [{
+            data: [100, 0, 0],
+            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: '#d1d5db', font: { weight: 'bold' } }, grid: { display: false } },
+            y: { ticks: { color: '#6b7280' }, grid: { color: '#1f2937' }, max: 100, min: 0 }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => `${ctx.raw}% probability` } }
+          }
+        }
+      });
+    }
+
+    // Update Dashboard UI with latest polling data
+    function updateUI(data) {
+      const s = data.sensors || {};
+      const state = data.current_system_state;
+      const pred = data.predicted_class;
+      const probs = data.probabilities || {};
+
+      // 1. Update Sensor Readings
+      document.getElementById('valTemp').innerText = (s.temperature_c || 0).toFixed(1);
+      document.getElementById('barTemp').style.width = Math.min(100, (s.temperature_c / 80) * 100) + '%';
+      
+      document.getElementById('valSmoke').innerText = (s.smoke_density_ppm || 0).toFixed(1);
+      document.getElementById('barSmoke').style.width = Math.min(100, (s.smoke_density_ppm / 120) * 100) + '%';
+
+      document.getElementById('valGas').innerText = (s.gas_co_level_ppm || 0).toFixed(1);
+      document.getElementById('barGas').style.width = Math.min(100, (s.gas_co_level_ppm / 80) * 100) + '%';
+
+      document.getElementById('valSound').innerText = (s.sound_noise_db || 0).toFixed(1);
+      document.getElementById('barSound').style.width = Math.min(100, (s.sound_noise_db / 120) * 100) + '%';
+
+      document.getElementById('valCrowd').innerText = (s.motion_crowd_density_pct || 0).toFixed(1);
+      document.getElementById('barCrowd').style.width = Math.min(100, s.motion_crowd_density_pct) + '%';
+
+      document.getElementById('valOptic').innerText = (s.optical_anomaly_score || 0).toFixed(2);
+      document.getElementById('barOptic').style.width = Math.min(100, (s.optical_anomaly_score * 100)) + '%';
+
+      // 2. Update Status Hero Card
+      const card = document.getElementById('statusCard');
+      const pill = document.getElementById('statusCodePill');
+      const icon = document.getElementById('statusIcon');
+      const heading = document.getElementById('statusHeading');
+      const subtext = document.getElementById('statusSubtext');
+
+      card.className = 'card status-card ' + (state === 0 ? 'status-safe' : (state === 1 ? 'status-alert' : 'status-emergency'));
+      
+      if (state === 0) {
+        pill.innerText = 'CLASS 0: SAFE';
+        pill.style.background = 'var(--safe-bg)';
+        pill.style.color = 'var(--safe-color)';
+        icon.innerText = '🟢';
+        heading.innerText = 'CAMPUS SAFE';
+        subtext.innerText = 'All physical and optical sensors are within normal nominal baseline.';
+      } else if (state === 1) {
+        pill.innerText = 'CLASS 1: NORMAL ALERT';
+        pill.style.background = 'var(--alert-bg)';
+        pill.style.color = 'var(--alert-color)';
+        icon.innerText = '⚠️';
+        heading.innerText = 'NORMAL ALERT ACTIVE';
+        subtext.innerText = data.diagnostic_reason || 'Elevated anomaly requiring physical inspection.';
+        playAlertBeep(650, 0.2);
+      } else {
+        pill.innerText = 'CLASS 2: HIGH-PRIORITY EMERGENCY';
+        pill.style.background = 'var(--emergency-bg)';
+        pill.style.color = 'var(--emergency-color)';
+        icon.innerText = '🚨';
+        heading.innerText = 'HIGH-PRIORITY EMERGENCY';
+        subtext.innerText = data.diagnostic_reason || 'Critical hazard! Evacuation and first responder dispatch!';
+        playAlertBeep(980, 0.4);
+      }
+
+      // 3. Update Auto-Clear Buffer
+      const safeCount = data.consecutive_safe_count || 0;
+      const reqCount = data.consecutive_safe_required || 3;
+      document.getElementById('clearBufferCount').innerText = `${safeCount} / ${reqCount} Safe Cycles Verified`;
+      
+      document.getElementById('bufSeg1').className = 'buffer-segment' + (safeCount >= 1 ? ' filled' : '');
+      document.getElementById('bufSeg2').className = 'buffer-segment' + (safeCount >= 2 ? ' filled' : '');
+      document.getElementById('bufSeg3').className = 'buffer-segment' + (safeCount >= 3 ? ' filled' : '');
+
+      // 4. Update Protocol List
+      const protoList = document.getElementById('protocolList');
+      const activeAlert = data.active_alert;
+      const activeBadge = document.getElementById('activeAlertBadge');
+      
+      if (activeAlert) {
+        activeBadge.innerHTML = `<span class="pill ${state === 2 ? 'pill-emerg' : 'pill-alert'}">Active: ${activeAlert.alert_id}</span>`;
+        protoList.innerHTML = (activeAlert.protocols || []).map(p => 
+          `<li class="protocol-item ${state === 2 ? 'crit' : 'warn'}">${p}</li>`
+        ).join('');
+      } else {
+        activeBadge.innerHTML = `<span class="pill pill-safe">All Clear</span>`;
+        protoList.innerHTML = `
+          <li class="protocol-item">Routine automated telemetry polling active (1 Hz).</li>
+          <li class="protocol-item">Campus corridors, labs, cafeteria nominal.</li>
+        `;
+      }
+
+      // 5. Update Softmax Probability Chart
+      if (probChart) {
+        probChart.data.datasets[0].data = [
+          probs['Safe'] || 0,
+          probs['Normal Alert'] || 0,
+          probs['High-Priority Emergency'] || 0
+        ];
+        probChart.update();
+      }
+
+      // 6. Update Timeline Chart
+      if (timelineChart && data.telemetry_history) {
+        const hist = data.telemetry_history;
+        timelineChart.data.labels = hist.map(h => h.timestamp);
+        timelineChart.data.datasets[0].data = hist.map(h => h.sensors.temperature_c);
+        timelineChart.data.datasets[1].data = hist.map(h => h.sensors.smoke_density_ppm);
+        timelineChart.data.datasets[2].data = hist.map(h => h.sensors.gas_co_level_ppm);
+        timelineChart.data.datasets[3].data = hist.map(h => h.sensors.sound_noise_db);
+        timelineChart.data.datasets[4].data = hist.map(h => (h.sensors.optical_anomaly_score * 100));
+        timelineChart.update();
+      }
+
+      // 7. Update History Table
+      if (data.alert_history) {
+        renderHistoryTable(data.alert_history);
+      }
+    }
+
+    function renderHistoryTable(alerts) {
+      const tbody = document.getElementById('historyTableBody');
+      if (!alerts || alerts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:20px;">No incidents logged yet. Monitoring stream active...</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = alerts.map(a => {
+        const isEmerg = a.severity_level === 2;
+        const isCleared = a.status === 'CLEARED';
+        const pillClass = isEmerg ? 'pill-emerg' : 'pill-alert';
+        const statusPill = isCleared ? '<span class="pill pill-safe">CLEARED</span>' : `<span class="pill ${pillClass}">ACTIVE</span>`;
+
+        return `
+          <tr>
+            <td><strong>${a.alert_id}</strong></td>
+            <td>${statusPill}</td>
+            <td><span class="pill ${pillClass}">${a.severity_name}</span></td>
+            <td>${a.trigger_reason}</td>
+            <td>${a.max_confidence_pct}%</td>
+            <td>${a.trigger_time}</td>
+            <td>${a.cleared_time || '--'}</td>
+            <td><strong>${a.duration_sec != null ? a.duration_sec + 's' : '--'}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Main Polling Loop
+    async function pollStep() {
+      if (isPaused) return;
+
+      try {
+        let endpoint = '/api/step';
+        let options = { method: 'GET' };
+
+        if (isManualMode) {
+          endpoint = '/api/manual-reading';
+          options = {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              temperature_c: parseFloat(document.getElementById('sliderTemp').value),
+              smoke_density_ppm: parseFloat(document.getElementById('sliderSmoke').value),
+              gas_co_level_ppm: parseFloat(document.getElementById('sliderGas').value),
+              sound_noise_db: parseFloat(document.getElementById('sliderSound').value),
+              motion_crowd_density_pct: parseFloat(document.getElementById('sliderCrowd').value),
+              optical_anomaly_score: parseFloat(document.getElementById('sliderOptic').value)
+            })
+          };
+        }
+
+        const res = await fetch(endpoint, options);
+        if (res.ok) {
+          const data = await res.json();
+          updateUI(data);
+        }
+      } catch (err) {
+        console.error('Error in telemetry poll:', err);
+      }
+    }
+
+    // Controls
+    function togglePause() {
+      isPaused = !isPaused;
+      const btn = document.getElementById('pauseBtn');
+      btn.innerText = isPaused ? '▶️ Resume' : '⏸️ Pause';
+      btn.classList.toggle('btn-active', isPaused);
+    }
+
+    async function resetToSafe() {
+      await fetch('/api/reset', { method: 'POST' });
+      // Reset sliders to nominal
+      document.getElementById('sliderTemp').value = 22;
+      document.getElementById('sliderSmoke').value = 4;
+      document.getElementById('sliderGas').value = 2;
+      document.getElementById('sliderSound').value = 55;
+      document.getElementById('sliderCrowd').value = 30;
+      document.getElementById('sliderOptic').value = 0.10;
+      updateSliderLabels();
+      pollStep();
+    }
+
+    async function selectScenario(scenario) {
+      if (isManualMode) toggleManualMode();
+      currentScenario = scenario;
+      
+      document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('btn-active'));
+      if (scenario === 'chemical_leak') document.getElementById('btnPresetChemical').classList.add('btn-active');
+      if (scenario === 'cafeteria_smoke') document.getElementById('btnPresetSmoke').classList.add('btn-active');
+      if (scenario === 'fire_emergency') document.getElementById('btnPresetFire').classList.add('btn-active');
+      if (scenario === 'safe_day') document.getElementById('btnPresetSafe').classList.add('btn-active');
+
+      await fetch('/api/set-scenario', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario })
+      });
+    }
+
+    function toggleManualMode() {
+      isManualMode = !isManualMode;
+      const panel = document.getElementById('manualSliders');
+      const btn = document.getElementById('manualToggleBtn');
+      panel.classList.toggle('active', isManualMode);
+      btn.innerText = isManualMode ? '🎛️ Manual Override: ON' : '🎛️ Manual Override: OFF';
+      btn.classList.toggle('btn-active', isManualMode);
+    }
+
+    function updateSliderLabels() {
+      document.getElementById('lblSliderTemp').innerText = parseFloat(document.getElementById('sliderTemp').value).toFixed(1) + '°C';
+      document.getElementById('lblSliderSmoke').innerText = parseFloat(document.getElementById('sliderSmoke').value).toFixed(1) + ' ppm';
+      document.getElementById('lblSliderGas').innerText = parseFloat(document.getElementById('sliderGas').value).toFixed(1) + ' ppm';
+      document.getElementById('lblSliderSound').innerText = parseFloat(document.getElementById('sliderSound').value).toFixed(1) + ' dB';
+      document.getElementById('lblSliderCrowd').innerText = parseFloat(document.getElementById('sliderCrowd').value).toFixed(0) + ' %';
+      document.getElementById('lblSliderOptic').innerText = parseFloat(document.getElementById('sliderOptic').value).toFixed(2);
+    }
+
+    function onManualSliderChange() {
+      updateSliderLabels();
+      if (isManualMode) pollStep();
+    }
+
+    // Startup
+    window.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      updateSliderLabels();
+      setInterval(pollStep, 1000);
+      pollStep();
+    });
+  </script>
+</body>
+</html>

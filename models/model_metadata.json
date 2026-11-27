@@ -1,0 +1,68 @@
+{
+  "model_type": "Multinomial Logistic Regression (L-BFGS)",
+  "features": [
+    "temperature_c",
+    "smoke_density_ppm",
+    "gas_co_level_ppm",
+    "sound_noise_db",
+    "motion_crowd_density_pct",
+    "optical_anomaly_score"
+  ],
+  "classes": {
+    "0": "Safe",
+    "1": "Normal Alert",
+    "2": "High-Priority Emergency"
+  },
+  "test_metrics": {
+    "accuracy": 0.9958333333333333,
+    "balanced_accuracy": 0.997037037037037,
+    "log_loss": 0.018921916898769348,
+    "cv_mean_balanced_accuracy": 0.9952777777777779,
+    "cv_std_balanced_accuracy": 0.0031734076507706726
+  },
+  "feature_coefficients": {
+    "Safe": {
+      "temperature_c": -1.841874003143298,
+      "smoke_density_ppm": -1.0502691434273608,
+      "gas_co_level_ppm": -2.5602541828484813,
+      "sound_noise_db": -1.0299466038539173,
+      "motion_crowd_density_pct": -0.37691158832736665,
+      "optical_anomaly_score": -8.298375163176292,
+      "_intercept": 3.006788019132867
+    },
+    "Normal Alert": {
+      "temperature_c": 0.7261715254631861,
+      "smoke_density_ppm": -0.30786362494697866,
+      "gas_co_level_ppm": 0.08785516101460165,
+      "sound_noise_db": -1.1132032971831107,
+      "motion_crowd_density_pct": -0.5880888625633284,
+      "optical_anomaly_score": 2.3040624895857786,
+      "_intercept": 4.0394483593894455
+    },
+    "High-Priority Emergency": {
+      "temperature_c": 1.1157024776801165,
+      "smoke_density_ppm": 1.3581327683743394,
+      "gas_co_level_ppm": 2.4723990218338785,
+      "sound_noise_db": 2.143149901037027,
+      "motion_crowd_density_pct": 0.9650004508906911,
+      "optical_anomaly_score": 5.994312673590516,
+      "_intercept": -7.046236378522297
+    }
+  },
+  "scaler_mean": [
+    25.29778367101245,
+    11.119670303469885,
+    6.383610669193442,
+    66.94458990770917,
+    48.76009849768293,
+    0.3112383002386701
+  ],
+  "scaler_scale": [
+    9.822042967910628,
+    17.75883626481455,
+    13.052660890063226,
+    16.438196755747192,
+    24.758104816644963,
+    0.26906149819290304
+  ]
+}
